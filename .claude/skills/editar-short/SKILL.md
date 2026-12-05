@@ -31,6 +31,10 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
    **Voz del reel sin subtítulos (regla del canal)**: lo que dice el del reel al que reacciona no se subtitula (el
    reel ya trae los suyos): borra de `subs.json` los trozos de los tramos de `"reaccion"`; solo lleva subtítulos lo
    que dice el usuario.
+   **Frases mal partidas por Whisper (regla del canal)**: las frases del zoom salen de la puntuación de
+   `palabras.json`. Si Whisper parte una frase que va seguida (p. ej. "¿Sabéis por qué? Lo sé…" cuando dice
+   "¿sabéis por qué lo sé?"), quita la puntuación y la mayúscula en `palabras.json` (`"qué"`, `"lo"`): si no, sale un
+   cambio de plano a mitad de frase.
 4. **Recortes de pantalla** (lo que va abajo, en píxeles del bruto 1920x1080):
    - Cambios de pantalla: `ffmpeg -hide_banner -i <bruto> -vf "crop=1300:1080:0:0,scale=480:-1,scdet=threshold=6" -an -f null - 2>&1 | grep -o "lavfi.scd.time: [0-9.]*"`
    - Por cada tramo, mira UN fotograma con cuadrícula: `python motor/ver.py <bruto> --t 12.5`
@@ -48,6 +52,9 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
      un punto por fotograma del scroll) para que lo enfocado no se mueva; con medidas a ojo el recorte vibra.
      Verifica que no queda ningún fotograma suelto en los cambios (cada cambio de plano y de recorte en el mismo
      fotograma).
+     **Si pide enfocar algo en una frase que cae dentro de un plano largo** (p. ej. con el reel en marcha, donde no
+     hay bordes de plano), pon `"forzar": true` en ese tramo: el cambio de recorte va justo en su `desde` (inicio
+     de la frase); el tramo siguiente, sin `forzar`, vuelve en el siguiente borde de plano.
    - Si no hay nada claro, `{"centro": [640, 520], "ancho": 1000}`.
    - **Reel al que reacciona (regla del canal)**: abajo va solo el vídeo del reel, sin bandas negras a los lados
      (como `object-fit: cover`). Mide la caja del vídeo dentro del reel (sin las franjas negras de Instagram, p. ej.
@@ -63,6 +70,9 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
      marcha (movimiento dentro de la caja, `config.json` → `en_marcha`), los imprime (`reel en marcha:`) y los trata
      como `"reaccion"`; al pausar, el zoom entra en el siguiente inicio de frase. Pon los cambios de `pantalla` en
      las pausas.
+     **Meme o captura estática (regla del canal)**: si reacciona a una imagen quieta (un meme, una captura que lee en
+     voz alta), `reel_caja` no detecta nada porque no se mueve: mientras la lee y reacciona, tampoco hay cambios de
+     plano. Pon `"zooms_desde"` en la línea en que termina de reaccionar (p. ej. tras "Real esto, eh" → la siguiente).
      **Encuadra lo que dice**: si el reel es una lista (años, jugadores…), cambia el `centro` en vertical al tramo
      del que habla en cada frase (p. ej. baja al de 2026-2027 cuando lo nombra).
 5. **Imágenes** (solo las que pida el usuario, donde diga): `{"t": "L5:3", "archivo": "imagenes/x.jpg"}` anclada a
@@ -94,7 +104,8 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
    cámara y pantalla (subtítulos encima): `"completa": [{"desde", "hasta", "modo": "estirar"}]`. Lo que el usuario
    diga que NO es meme (foto/clip real) no se estira: `"modo": "proporcion", "centro": [x, y]` (recorte 9:16 centrado
    en lo que pida). Una imagen del usuario que sí sea meme → `"modo": "estirar"`.
-5c. **Zooms y subtítulos** son automáticos: el mini-zoom solo entra o sale al empezar una frase (tras coma/punto o
+5c. **Zooms y subtítulos** son automáticos: el mini-zoom solo entra o sale al empezar una frase (tras punto con mayúscula detrás, o tras coma solo si hay pausa real ≥ `pausa_coma`, 0,6 s:
+   "de hecho, los…" es una sola frase; nunca un cambio a un corte que cae dentro de una palabra; o
    palabra que abre frase; un "¿eh?" o un "¿no?" siempre cierra la frase anterior, nunca abre una: el cambio va luego, en la frase siguiente), juntando frases hasta durar ≥ `frase_min` (2,5 s); nunca a mitad de frase. **Primer plano
    normal (regla del canal)**: el short nunca empieza con zoom; el primer tramo es siempre el plano normal (también
    si fuerzas `"zooms"`: ninguno empieza en 0). **Reaccionando sin hablar, plano normal (regla del canal)**: mientras

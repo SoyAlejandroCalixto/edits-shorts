@@ -10,6 +10,8 @@ Lee trabajo/<nombre>/decisiones.json y subs.json:
                  (≈ 930 con la cámara actual: la capa de abajo, alto ≈ 1,16 × ancho, no puede pasar de 1080)
                  "seguir": [[t, x, y], ...] opcional: el centro va en línea recta de punto a punto (jugadas: seguir
                  al que lleva el balón)
+                 "forzar": true opcional: el cambio va justo en ese "desde" aunque caiga dentro de un plano (solo
+                 cuando el usuario pide enfocar algo en un momento concreto, p. ej. con el reel en marcha)
                  "centro_zoom": [x, y] opcional: centro durante el mini-zoom (la capa baja 128 px y la cámara tapa sus
                  128 px de arriba); puede quedar por encima del bruto para que lo de arriba (caras) no quede tapado
                  "seguir_zoom": [[t, x, y], ...] opcional: centro_zoom que va de punto a punto (compensa el zoom lento
@@ -194,7 +196,10 @@ def fronteras_frase(palabras: list[dict], cortes=(), db=None) -> list[float]:
     Si hay un corte del bruto entre la palabra anterior y la que abre frase, la frontera es el corte (Whisper da el
     inicio de palabra hasta ~0,25 s tarde y el zoom quedaba desfasado del corte). Un corte fuerte en una pausa también
     abre frase aunque el texto no lo marque. Sin corte, la frontera es el arranque real de la voz (arranque_voz), no el
-    inicio de Whisper, para no cambiar de plano a mitad de la palabra."""
+    inicio de Whisper, para no cambiar de plano a mitad de la palabra.
+    Regla del canal: una coma no abre frase ("De hecho, los hinchas…": el cambio iba en "los"), salvo con una pausa
+    real de >= zoom["pausa_coma"] s; ni un punto de Whisper con la palabra siguiente en minúscula. El corte elegido
+    nunca puede caer dentro de una palabra (mientras dice "risa" salía el cambio de plano)."""
     C = CONFIG["cortes"]
     out = []
     for a, b in zip(palabras, palabras[1:]):
@@ -202,9 +207,13 @@ def fronteras_frase(palabras: list[dict], cortes=(), db=None) -> list[float]:
         limpia = w.lower().strip(",.;:?!…")
         if limpia in COLETILLAS or (limpia in COLETILLAS_PREGUNTA and "?" in b["w"]):
             continue   # "¿eh?" y "¿no?" cierran la frase anterior, nunca abren una (regla del canal)
-        texto = bool(re.search(r"[,.;:?!…]$", a["w"]) or (w[:1].isupper() and w.lower().strip(",.") in INICIOS))
+        fuerte = bool(re.search(r"[.;:?!…]$", a["w"])) and w[:1].isupper()
+        coma = a["w"].endswith(",") and b["s"] - a["e"] >= Z.get("pausa_coma", 0.6)
+        texto = fuerte or coma or bool(re.search(r"[.;:?!…,]$", a["w"]) is None and w[:1].isupper()
+                                       and w.lower().strip(",.") in INICIOS)
         m = C["margen"] if texto else 0.1   # sin puntuación, solo si el corte cae en la pausa entre palabras
-        cerca = [(t, f) for t, f in cortes if a["e"] - m <= t <= b["s"] + m and (texto or f >= C["fuerza_sola"])]
+        cerca = [(t, f) for t, f in cortes if a["e"] - m <= t <= b["s"] + m and (texto or f >= C["fuerza_sola"])
+                 and not dentro_de_palabra(t, palabras)]
         if cerca:
             t = min(cerca, key=lambda c: abs(c[0] - b["s"]))[0]   # el corte suele caer justo antes de hablar
             if not out or t - 0.002 > out[-1]:
@@ -218,10 +227,16 @@ def fronteras_frase(palabras: list[dict], cortes=(), db=None) -> list[float]:
     return out
 
 
-def alinear_a_cortes(zooms, cortes, imagenes) -> list[list[float]]:
+def dentro_de_palabra(t: float, palabras, holgura: float = 0.06) -> bool:
+    """t cae mientras dice una palabra (con holgura en sus bordes, que Whisper da a ojo)."""
+    return any(w["s"] + holgura < t < w["e"] - holgura for w in palabras)
+
+
+def alinear_a_cortes(zooms, cortes, imagenes, palabras=()) -> list[list[float]]:
     """Regla del canal: todo cambio de plano a <= cortes["alinear"] s de un corte del bruto va justo en el corte
     (un cambio a 2 fotogramas del corte queda rarísimo). Los bordes de imagen no se tocan aquí: ya van pegados
-    a los cortes al leer las imágenes (salvo "exacto")."""
+    a los cortes al leer las imágenes (salvo "exacto"). Nunca a un corte que cae dentro de una palabra: el cambio
+    de plano quedaba a mitad de la palabra anterior, antes de que empezara la frase."""
     lim = CONFIG["cortes"]["alinear"]
     bordes_img = [t for im in imagenes for t in (im["a"], im["b"])]
     out = []
@@ -230,7 +245,7 @@ def alinear_a_cortes(zooms, cortes, imagenes) -> list[list[float]]:
         for j, v in enumerate(z):
             if any(abs(v - t) < 1e-3 for t in bordes_img):
                 continue
-            cerca = [t for t, _ in cortes if abs(t - v) <= lim]
+            cerca = [t for t, _ in cortes if abs(t - v) <= lim and not dentro_de_palabra(t, palabras)]
             if cerca:
                 z[j] = min(cerca, key=lambda t: abs(t - v)) - 0.002
         out.append(z)
@@ -302,7 +317,7 @@ def alinear_pantalla(tramos: list[dict], fronteras: list[float]) -> list[dict]:
     out = []
     for p in sorted(tramos, key=lambda p: p["desde"]):
         cerca = [f for f in fronteras if abs(f - p["desde"]) <= 3.0]
-        if p["desde"] > 0 and not p.get("exacto") and cerca:
+        if p["desde"] > 0 and not (p.get("exacto") or p.get("forzar")) and cerca:
             p = {**p, "desde": min(cerca, key=lambda f: abs(f - p["desde"]))}
         if out and p["desde"] <= out[-1]["desde"]:
             out[-1] = p
@@ -315,12 +330,16 @@ def pantalla_a_planos(tramos: list[dict], zooms, imagenes) -> list[dict]:
     """Regla del canal: el recorte de abajo solo cambia cuando cambia el plano (borde de mini-zoom o de imagen), nunca
     a mitad de un plano ni un fotograma antes o después del zoom (salía un fotograma suelto con el zoom ya cambiado y
     el recorte viejo). Cada "desde" va al borde de plano más cercano (≤ 3 s), también los "exacto" (que solo evitan
-    alinear_pantalla); si dos tramos caen en el mismo plano, manda el último."""
+    alinear_pantalla); si dos tramos caen en el mismo plano, manda el último. "forzar": true (solo si el usuario pide
+    enfocar algo en un momento concreto dentro de un plano, p. ej. con el reel en marcha) deja el "desde" donde está,
+    a medio fotograma para que el cambio caiga entero en un fotograma."""
     bordes = sorted({v for z in zooms for v in z} | {t for im in imagenes for t in (im["a"], im["b"])})
     out = []
     for p in sorted(tramos, key=lambda p: p["desde"]):
         cerca = [b for b in bordes if abs(b - p["desde"]) <= 3.0]
-        if p["desde"] > 0 and cerca:
+        if p.get("forzar"):
+            p = {**p, "desde": (math.ceil(p["desde"] * FPS - 1e-6) - 0.5) / FPS}
+        elif p["desde"] > 0 and cerca:
             p = {**p, "desde": min(cerca, key=lambda b: abs(b - p["desde"]))}
         if out and p["desde"] <= out[-1]["desde"]:
             out[-1] = p
@@ -561,7 +580,7 @@ def main():
                 juntos[-1][1] = max(juntos[-1][1], b)
             else:
                 juntos.append([a, b])
-            sig = next((f for f in fronteras if f >= juntos[-1][1] - 1e-3), dur)
+            sig = next((f for f in fronteras if f >= juntos[-1][1] - 0.1), dur)   # 0,1: la frontera (pegada al corte) puede ir un pelo antes
             juntos[-1][1] = sig
         # Bordes al corte del bruto si hay uno a <= cortes["alinear"] s (p. ej. al darle al play)
         for r in juntos:
@@ -576,7 +595,7 @@ def main():
         zooms = tramos_zoom(fr[1:], dur, fr[0], reaccion) if fr else []
     else:
         zooms = tramos_zoom(fronteras, dur, 0.0, reaccion)
-    zooms = alinear_a_cortes(zooms_con_imagenes(zooms, imagenes), cortes, imagenes)
+    zooms = alinear_a_cortes(zooms_con_imagenes(zooms, imagenes), cortes, imagenes, palabras)
     # "zoom_retraso": {"L4": 4} mueve N fotogramas (negativo = antes) el cambio de zoom más cercano a ese tiempo
     for t, n in dec.get("zoom_retraso", {}).items():
         t = tiempo(t)

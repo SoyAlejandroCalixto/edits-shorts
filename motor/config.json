@@ -4,7 +4,8 @@
   "zoom": {
     "factor": 1.18,
     "lento_por_segundo": 0.02,
-    "frase_min": 2.5
+    "frase_min": 2.5,
+    "pausa_coma": 0.6
   },
   "cortes": {"min": 4, "fuerza": 10, "fuerza_sola": 30, "margen": 0.25, "min_vecinos": 2, "vecinos": 2, "alinear": 0.3},
   "pantalla_por_defecto": {"centro": [640, 520], "ancho": 1000},
