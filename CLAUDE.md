@@ -17,7 +17,9 @@ un corte (jump cut) al empezar la frase, el zoom entra o sale en el fotograma ex
 recortada sobre lo importante (si es un reel al que reacciona, solo el vídeo del reel llenando todo el ancho, sin bandas negras a los lados: como `object-fit: cover`, recortando un poco sus lados), con los cambios de plano también al empezar frase; cuando habla de algo concreto de la pantalla (la posesión, el
 marcador, un jugador…) abajo enfoca justo eso, donde tiene el ratón, durante todo el plano (de cambio de plano a cambio
 de plano), nunca un cambio de recorte a mitad de plano ni un fotograma suelto entre el zoom y el recorte, y si la
-página hace scroll el recorte la sigue para que lo enfocado no se mueva; imágenes del usuario siempre abajo, debajo de la cara, con `recursos/cam shot.wav`; toda imagen o meme que pida
+página hace scroll el recorte la sigue para que lo enfocado no se mueva; imágenes del usuario siempre abajo, debajo de la cara, con `recursos/cam shot.wav`; si pide "pon estas imágenes
+abajo cuando veas conveniente", cada una solo cuando habla de lo que sale en ella, una vez cada una (nunca repetida)
+y sin llenar todo el short: el resto del tiempo abajo va la pantalla enfocada (detalle en la skill `editar-short`); toda imagen o meme que pida
 aparece y desaparece de golpe, sin animación, con un zoom lento constante y suave (subpíxel, sin vibrar) desde el centro (nunca desde una esquina) mientras está (`zoom_imagen_por_segundo`), y si un cambio de plano
 queda cerca de su inicio o fin se mueve a ese mismo fotograma (nunca un fotograma suelto entre imagen y plano); nunca hay cambio de plano a mitad de una imagen: empieza y acaba con el mismo plano (`"plano": "normal"` en la imagen = sin zoom mientras está);
 títulos que pida el usuario grandes en el centro (tamaño 130, blancos salvo que pida otro color, líneas juntas: interlineado 0,74),

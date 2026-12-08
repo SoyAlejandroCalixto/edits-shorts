@@ -93,6 +93,15 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
    **Mismo plano durante toda la imagen (regla del canal)**: nunca hay cambio de plano (zoom o recorte) a mitad de
    una imagen; el render quita esas fronteras y lleva los bordes de zoom (también los de `"zooms"` forzados) al
    inicio o fin de la imagen. Si el usuario quiere la imagen sin zoom: `"plano": "normal"` en esa imagen.
+   **"Pon estas imágenes abajo cuando veas conveniente" (regla del canal, lo pedirá a menudo)**: tú eliges dónde.
+   Cada imagen va solo cuando habla de lo que sale en ella (ancla `"t"` en la palabra que lo nombra: "Cristiano",
+   "Di Stéfano", "Vini"…; nunca Di Stéfano si no habla de Di Stéfano). Cada imagen una sola vez, nunca repetida.
+   No hace falta que siempre haya imagen: el resto del tiempo abajo va la pantalla (p. ej. el tuit) enfocada. Si una
+   persona sale varias veces, elige la mención más clara (la del argumento central) y repártelas por el short, no
+   seguidas. Que duren lo de la frase que la nombra (~2-5 s): si el fin de frase automático la alarga mucho,
+   córtala con `"hasta"` en una pausa (fin de frase o coma con pausa). Si la proporción no cuadra con la capa de
+   abajo (1080x1250), pon `"recorte": [x, y, w, h]` en px de la imagen para no cortar la cabeza (p. ej. una foto
+   vertical: recorte desde arriba).
    **Las imágenes que pasa el usuario son imágenes normales, no memes: van siempre abajo, debajo de su cara, como si
    las comentara** (modo `"abajo"`, el de por defecto). Solo se estira una imagen si el usuario dice que es un meme.
 5a. **Barra animada** (si pide una barra que se rellena, p. ej. posesión 33 → 66): una imagen más con `"barra"` en
