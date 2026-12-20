@@ -56,6 +56,10 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
      hay bordes de plano), pon `"forzar": true` en ese tramo: el cambio de recorte va justo en su `desde` (inicio
      de la frase); el tramo siguiente, sin `forzar`, vuelve en el siguiente borde de plano.
    - Si no hay nada claro, `{"centro": [640, 520], "ancho": 1000}`.
+   - **Sin pestañas ni barra de tareas (regla del canal)**: abajo nunca se ven las pestañas ni la barra de direcciones
+     del navegador ni la barra de tareas de Windows. `render.py` (`limitar_pantalla`) encoge el `ancho` y mueve el
+     centro para que el recorte quede entre `pantalla_limites` de `config.json` (y 64 a 1026 del bruto, mídelo si
+     cambia el navegador); `"sin_limites": true` en un tramo para no tocarlo (p. ej. un vídeo a pantalla completa).
    - **Reel al que reacciona (regla del canal)**: abajo va solo el vídeo del reel, sin bandas negras a los lados
      (como `object-fit: cover`). Mide la caja del vídeo dentro del reel (sin las franjas negras de Instagram, p. ej.
      `cropdetect`) y elige `ancho` = el menor entre (alto de esa caja − 6) / 1,16 y (ancho de la caja − 6) (la capa

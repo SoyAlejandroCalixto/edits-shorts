@@ -8,6 +8,9 @@ Lee trabajo/<nombre>/decisiones.json y subs.json:
   "pantalla": [{"desde": 0, "centro": [640, 520], "ancho": 1000}, ...],   recorte de pantalla por tramo (s del bruto,
                  píxeles del bruto 1920x1080); se mantiene hasta el siguiente "desde". ancho <= ANCHO_MAX
                  (≈ 930 con la cámara actual: la capa de abajo, alto ≈ 1,16 × ancho, no puede pasar de 1080)
+                 Nunca enseña las pestañas ni la barra de direcciones del navegador de arriba ni la barra de tareas
+                 de abajo: limitar_pantalla encoge el ancho y mueve el centro para quedarse entre
+                 config.json → pantalla_limites (arriba/abajo, en px del bruto); "sin_limites": true para no tocarlo
                  "seguir": [[t, x, y], ...] opcional: el centro va en línea recta de punto a punto (jugadas: seguir
                  al que lleva el balón)
                  "forzar": true opcional: el cambio va justo en ese "desde" aunque caiga dentro de un plano (solo
@@ -326,6 +329,32 @@ def alinear_pantalla(tramos: list[dict], fronteras: list[float]) -> list[dict]:
     return out
 
 
+def limitar_pantalla(tramos: list[dict]) -> list[dict]:
+    """Regla del canal: abajo nunca salen las pestañas del navegador (ni la barra de direcciones) ni la barra de
+    tareas de Windows. Encoge el ancho si el recorte es más alto que la zona útil y mueve el centro (y los puntos de
+    "seguir") para que el recorte quede entre pantalla_limites.arriba y pantalla_limites.abajo."""
+    lim = CONFIG.get("pantalla_limites")
+    if not lim:
+        return tramos
+    arriba, abajo = lim["arriba"], lim["abajo"]
+    out = []
+    for p in tramos:
+        if p.get("sin_limites"):
+            out.append(p)
+            continue
+        p = dict(p)
+        ancho = min(p["ancho"], ANCHO_MAX, math.floor((abajo - arriba) * W / BOT))
+        p["ancho"] = ancho
+        media = ancho * BOT / W / 2
+        fija = lambda y: min(max(y, arriba + media), abajo - media)
+        if p.get("centro"):
+            p["centro"] = [p["centro"][0], fija(p["centro"][1])]
+        if p.get("seguir"):
+            p["seguir"] = [[t, x, fija(y)] for t, x, y in p["seguir"]]
+        out.append(p)
+    return out
+
+
 def pantalla_a_planos(tramos: list[dict], zooms, imagenes) -> list[dict]:
     """Regla del canal: el recorte de abajo solo cambia cuando cambia el plano (borde de mini-zoom o de imagen), nunca
     a mitad de un plano ni un fotograma antes o después del zoom (salía un fotograma suelto con el zoom ya cambiado y
@@ -612,6 +641,7 @@ def main():
     pant = dec.get("pantalla") or [{"desde": 0, **CONFIG["pantalla_por_defecto"]}]
     pant = alinear_pantalla(pant, fronteras)
     pant = pantalla_a_planos(pant, zooms, imagenes)
+    pant = limitar_pantalla(pant)
     esc = pantalla_expr(pant, lambda p: W / min(p["ancho"], ANCHO_MAX))
     cx = pantalla_expr(pant, lambda p: seguir_expr(p["seguir"], 1) if p.get("seguir") else p["centro"][0])
     cy = pantalla_expr(pant, lambda p: seguir_expr(p["seguir"], 2) if p.get("seguir") else p["centro"][1])

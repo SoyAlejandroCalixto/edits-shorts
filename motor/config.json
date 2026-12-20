@@ -9,6 +9,7 @@
   },
   "cortes": {"min": 4, "fuerza": 10, "fuerza_sola": 30, "margen": 0.25, "min_vecinos": 2, "vecinos": 2, "alinear": 0.3},
   "pantalla_por_defecto": {"centro": [640, 520], "ancho": 1000},
+  "pantalla_limites": {"arriba": 64, "abajo": 1026},
   "ajuste_imagen": 0.3,
   "en_marcha": {"umbral": 0.03, "hueco": 0.4, "min": 0.2},
   "titulo": {"y": 960, "tam": 130, "sombra": 12, "color": "#FFFFFF", "interlineado": 0.74, "entrada_ms": 200, "aceleracion": 3,
