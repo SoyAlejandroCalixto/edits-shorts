@@ -14,7 +14,7 @@ está en marcha (hable él o no) el plano es siempre normal, sin zoom y sin ning
 plano con el vídeo pausado (`"reel_caja"`: el render detecta solo cuándo está en marcha y, al pausarlo, el zoom entra
 en el siguiente inicio de frase); si el bruto tiene
 un corte (jump cut) al empezar la frase, el zoom entra o sale en el fotograma exacto del corte, nunca desfasado (todo cambio de plano a ≤ 0,3 s de un corte se pega solo al corte); pantalla abajo
-recortada sobre lo importante, sin que se vean nunca las pestañas del navegador ni la barra de tareas (`pantalla_limites`) (si es un reel al que reacciona, solo el vídeo del reel llenando todo el ancho, sin bandas negras a los lados: como `object-fit: cover`, recortando un poco sus lados), con los cambios de plano también al empezar frase; cuando habla de algo concreto de la pantalla (la posesión, el
+recortada sobre lo importante, sin que se vean nunca las pestañas del navegador ni la barra de tareas (`pantalla_limites`), pero cuando escribe en un input (también la barra de direcciones) el input se ve siempre (si es un reel al que reacciona, solo el vídeo del reel llenando todo el ancho, sin bandas negras a los lados: como `object-fit: cover`, recortando un poco sus lados), con los cambios de plano también al empezar frase; cuando habla de algo concreto de la pantalla (la posesión, el
 marcador, un jugador…) abajo enfoca justo eso, donde tiene el ratón, durante todo el plano (de cambio de plano a cambio
 de plano), nunca un cambio de recorte a mitad de plano ni un fotograma suelto entre el zoom y el recorte, y si la
 página hace scroll el recorte la sigue para que lo enfocado no se mueva; imágenes del usuario siempre abajo, debajo de la cara, con `recursos/cam shot.wav`; si pide "pon estas imágenes

@@ -60,6 +60,10 @@ las imágenes que pida el usuario y la corrección de los subtítulos.
      del navegador ni la barra de tareas de Windows. `render.py` (`limitar_pantalla`) encoge el `ancho` y mueve el
      centro para que el recorte quede entre `pantalla_limites` de `config.json` (y 64 a 1026 del bruto, mídelo si
      cambia el navegador); `"sin_limites": true` en un tramo para no tocarlo (p. ej. un vídeo a pantalla completa).
+   - **Escribiendo en un input (regla del canal)**: cuando escribe en un input, abajo se ve siempre el input con lo
+     que va escribiendo, también si es la barra de direcciones del navegador (única excepción a la regla anterior; las
+     pestañas siguen sin verse). Recorte con el borde de arriba justo bajo las pestañas (y ≈ 32 del bruto),
+     `"sin_limites": true` y sin mini-zoom en ese plano (al crecer, la cámara tapa la parte de arriba de la pantalla).
    - **Reel al que reacciona (regla del canal)**: abajo va solo el vídeo del reel, sin bandas negras a los lados
      (como `object-fit: cover`). Mide la caja del vídeo dentro del reel (sin las franjas negras de Instagram, p. ej.
      `cropdetect`) y elige `ancho` = el menor entre (alto de esa caja − 6) / 1,16 y (ancho de la caja − 6) (la capa
